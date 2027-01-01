@@ -286,7 +286,12 @@
         const val = selectedPath || (isFolder ? currentDir : "");
         if (val) finish(val);
       });
-      backdrop.onclick = (e) => { if (e.target === backdrop) finish(""); };
+      let modalMouseDownOnBackdrop = false;
+      backdrop.onmousedown = (e) => { modalMouseDownOnBackdrop = (e.target === backdrop); };
+      backdrop.onclick = (e) => {
+        if (modalMouseDownOnBackdrop && e.target === backdrop) finish("");
+        modalMouseDownOnBackdrop = false;
+      };
 
       loadDir(startPath);
     });
@@ -648,7 +653,7 @@
               ${active.release_year ? `<span class="badge">${toFa(active.release_year)}</span>` : ""}
               ${isItemRunning(active.id) ? `<span class="badge badge-running"><span class="running-dot"></span>در حال اجرا</span>` : ""}
               ${isGame && active.status && active.status !== "none" ? `<span class="badge badge-status">${esc(STATUS_LABELS[active.status] || active.status)}</span>` : ""}
-              ${active.run_as_admin ? `<span class="badge">🛡 ادمین</span>` : ""}
+              ${(active.run_as_admin || active.kind === "software") ? `<span class="badge">🛡 ادمین</span>` : ""}
             </div>
             <div class="hero-actions">
               <button class="btn-play-main ${isItemRunning(active.id) ? "is-running" : (isSw ? "software-play" : "")}" id="dp-play">${isItemRunning(active.id) ? `■ ${stopLabelFor(active)}` : `▶ ${playLabelFor(active)}`}</button>
@@ -1121,20 +1126,26 @@
     const box = openModal(`
       <div class="modal-header"><h2>🖼 انتخاب کاور و بک‌گراند «${esc(item.title)}»</h2><button class="icon-btn" data-close-modal>✕</button></div>
       <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <input id="ap-q" class="input" value="${esc(item.title)}" />
+        <input id="ap-q" class="input" value="${esc(item.title)}" autocomplete="off" spellcheck="false" dir="auto" />
+        <button id="ap-clear" class="btn btn-glass" title="پاک کردن متن" style="padding:0 11px;">✕</button>
         <button id="ap-search" class="btn btn-primary">جستجو</button>
       </div>
       <div id="ap-body" class="muted">در حال دریافت پیشنهادها از Steam / SteamGridDB...</div>
     `, true);
+    let loadToken = 0;
     const load = async (q) => {
-      box.querySelector("#ap-body").textContent = "در حال جستجو...";
+      const myToken = ++loadToken;
+      const bodyEl = box.querySelector("#ap-body");
+      if (!bodyEl) return;
+      bodyEl.textContent = "در حال جستجو...";
       const r = await api(`/api/items/${item.id}/search_art`, { method: "POST", body: JSON.stringify({ query: q }) });
+      if (myToken !== loadToken || !box.isConnected) return;
       const covers = r.covers || [], heroes = r.heroes || [];
       if (!covers.length && !heroes.length) {
-        box.querySelector("#ap-body").textContent = "تصویری پیدا نشد. می‌توانی نام انگلیسی دقیق‌تر بازی را جستجو کنی.";
+        bodyEl.textContent = "تصویری پیدا نشد. می‌توانی نام انگلیسی دقیق‌تر بازی را جستجو کنی.";
         return;
       }
-      box.querySelector("#ap-body").innerHTML = `
+      bodyEl.innerHTML = `
         <h4 style="margin:6px 0;color:#fff">کاورها (روی هرکدام کلیک کن تا انتخاب شود)</h4>
         <div class="art-gallery-grid">${covers.map((c) => `<div class="art-option" data-slot="cover" data-url="${esc(c.url)}"><img src="${esc(c.url)}" loading="lazy" /><div class="art-option-lbl">${esc(c.label)}</div></div>`).join("")}</div>
         <h4 style="margin:12px 0 6px;color:#fff">بک‌گراندها (Hero)</h4>
@@ -1153,8 +1164,16 @@
         });
       });
     };
+    const qInput = box.querySelector("#ap-q");
+    qInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); load(qInput.value.trim()); }
+    });
+    box.querySelector("#ap-clear").addEventListener("click", () => {
+      qInput.value = "";
+      qInput.focus();
+    });
     load(item.title);
-    box.querySelector("#ap-search").addEventListener("click", () => load(box.querySelector("#ap-q").value));
+    box.querySelector("#ap-search").addEventListener("click", () => load(qInput.value.trim()));
   }
 
   async function openStatsModal() {
@@ -1321,7 +1340,7 @@
         <div class="form-group full"><label>پوشه سیو بازی (برای Save Backup)</label><div class="input-with-btn"><input id="ed-save-dir" class="input" value="${esc(item.save_dir || "")}" dir="ltr" /><button id="ed-browse-save" class="btn btn-glass">انتخاب...</button></div></div>
         <div class="form-group"><label>آرگومان خط فرمان</label><input id="ed-args" class="input" value="${esc(item.launch_args)}" dir="ltr" /></div>
         <div class="form-group"><label>وضعیت</label><select id="ed-status" class="input">${Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${item.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-        <div class="form-group full"><label class="toggle-row"><span>اجرا به عنوان Administrator</span><input type="checkbox" id="ed-admin" ${item.run_as_admin ? "checked" : ""} /></label></div>
+        <div class="form-group full"><label class="toggle-row"><span>اجرا به عنوان Administrator${item.kind === "software" ? " (همیشگی برای نرم‌افزارها)" : ""}</span><input type="checkbox" id="ed-admin" ${(item.run_as_admin || item.kind === "software") ? "checked" : ""} ${item.kind === "software" ? "disabled" : ""} /></label></div>
         <div class="form-group full"><div class="art-picker-row">
           <div class="art-slot"><img id="pv-cover" src="${item.cover_url || ""}" /><button class="btn btn-glass" data-pick-art="cover">تغییر کاور</button></div>
           <div class="art-slot"><img id="pv-hero" src="${item.hero_url || ""}" /><button class="btn btn-glass" data-pick-art="hero">تغییر بک‌گراند</button></div>
@@ -1347,7 +1366,7 @@
         save_dir: box.querySelector("#ed-save-dir").value.trim(),
         launch_args: box.querySelector("#ed-args").value.trim(),
         status: box.querySelector("#ed-status").value,
-        run_as_admin: box.querySelector("#ed-admin").checked,
+        run_as_admin: box.querySelector("#ed-kind").value === "software" ? true : box.querySelector("#ed-admin").checked,
       });
       closeModal(); toast("ذخیره شد ✅");
     });
@@ -2347,8 +2366,19 @@
     $("#fs-boost").addEventListener("click", () => runQuickBoost(null));
     $("#fs-overlay-btn").addEventListener("click", toggleOverlay);
 
-    $("#modal-backdrop").addEventListener("click", (e) => { if (e.target.id === "modal-backdrop") closeModal(); });
-    $("#spotlight-backdrop").addEventListener("click", (e) => { if (e.target.id === "spotlight-backdrop") closeSpotlight(); });
+    // Only close modal/spotlight when BOTH mousedown AND click happened on the backdrop (never while dragging text out of an input!)
+    let modalDownOnBackdrop = false;
+    $("#modal-backdrop").addEventListener("mousedown", (e) => { modalDownOnBackdrop = (e.target.id === "modal-backdrop"); });
+    $("#modal-backdrop").addEventListener("click", (e) => {
+      if (modalDownOnBackdrop && e.target.id === "modal-backdrop") closeModal();
+      modalDownOnBackdrop = false;
+    });
+    let spotDownOnBackdrop = false;
+    $("#spotlight-backdrop").addEventListener("mousedown", (e) => { spotDownOnBackdrop = (e.target.id === "spotlight-backdrop"); });
+    $("#spotlight-backdrop").addEventListener("click", (e) => {
+      if (spotDownOnBackdrop && e.target.id === "spotlight-backdrop") closeSpotlight();
+      spotDownOnBackdrop = false;
+    });
     $("#spotlight-input").addEventListener("input", (e) => { state.spIndex = 0; renderSpotlight(e.target.value); });
     $("#spotlight-input").addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown") { e.preventDefault(); state.spIndex = Math.min(state.spItems.length - 1, state.spIndex + 1); renderSpotlight(e.target.value); }

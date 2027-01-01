@@ -358,6 +358,8 @@
     "خطا در ساخت/فعال‌سازی پاورپلن": "Failed to create/activate power plan",
     "پارامتر پیشرفته powercfg تنظیم شد": "advanced powercfg parameters applied",
     "اجرا به عنوان Administrator": "Run as Administrator",
+    "(همیشگی برای نرم‌افزارها)": "(Always on for software)",
+    "پاک کردن متن": "Clear text",
     "اجرا با دسترسی Admin": "Run as Admin",
     "دسترسی Administrator فعال است": "Administrator access active",
     "ادمین": "Admin",
