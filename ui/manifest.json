@@ -1,0 +1,16 @@
+{
+  "name": "Midnight Launcher",
+  "short_name": "Midnight Launcher",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040b16",
+  "theme_color": "#040b16",
+  "icons": [
+    {
+      "src": "/my_games.png?v=2",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

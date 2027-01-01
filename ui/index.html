@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#040b16" />
+  <title>Midnight Launcher</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
+  <link rel="icon" type="image/png" sizes="256x256" href="/my_games.png?v=2" />
+  <link rel="apple-touch-icon" href="/my_games.png?v=2" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-theme="winter">
+  <!-- Dynamic Playnite-style background layers -->
+  <div id="bg-layer" class="bg-layer">
+    <div id="bg-image" class="bg-image"></div>
+    <div class="bg-vignette"></div>
+    <div class="bg-ambient-orbs">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+    <canvas id="snow-canvas" class="snow-canvas"></canvas>
+  </div>
+
+  <!-- Festive Cyber Fairy Lights Bar -->
+  <div class="holiday-lights" aria-hidden="true"></div>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-card">
+      <div class="drop-icon">📥</div>
+      <h2>فایل را اینجا رها کنید</h2>
+      <p>برای افزودن فایل <code>.exe</code> یا <code>.lnk</code> یا تصویر کاور</p>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar glass">
+      <div class="brand-area">
+        <img id="brand-icon" class="brand-icon" src="/my_games.png" alt="Logo" />
+        <div class="brand-text">
+          <div id="brand-title" class="brand-title">Midnight Launcher</div>
+          <div id="brand-sub" class="brand-sub">بازی‌ها • لانچرها • نرم‌افزارها</div>
+        </div>
+      </div>
+
+      <!-- Gamer Profile Mini Card (Feature 4) -->
+      <button id="gamer-card-btn" class="gamer-card-mini" title="کارت پروفایل گیمر، لول، XP و نشان‌ها">
+        <div id="gc-avatar" class="gc-avatar">🎮</div>
+        <div class="gc-info">
+          <div class="gc-top">
+            <span id="gc-name" class="gc-name">GAMER</span>
+            <span id="gc-level" class="gc-lvl">LVL ۱</span>
+          </div>
+          <div class="gc-rank" id="gc-rank">تازه‌کار</div>
+          <div class="gc-xp-bar"><div id="gc-xp-fill" class="gc-xp-fill" style="width:0%"></div></div>
+        </div>
+      </button>
+
+      <!-- Primary Mode Tabs (MY GAMES: Games vs Launchers | MY SOFTWARE: Apps vs Workspaces) -->
+      <div id="primary-tabs" class="primary-tabs"></div>
+
+      <!-- Sidebar Filters -->
+      <div class="sidebar-scroll">
+        <div class="nav-group-label" id="filter-group-label">فیلترها</div>
+        <nav id="sidebar-filters" class="sidebar-nav"></nav>
+
+        <div class="nav-group-label" id="platform-group-label">پلتفرم‌ها</div>
+        <nav id="sidebar-platforms" class="sidebar-nav"></nav>
+      </div>
+
+      <!-- Mini Live RAM Booster Widget -->
+      <div class="sidebar-footer">
+        <button id="btn-ram-widget" class="ram-widget" title="باز کردن بخش بهینه سازی">
+          <div class="ram-widget-top">
+            <span class="ram-label">
+              <span class="pulse-dot"></span>
+              سیستم (CPU / رم)
+            </span>
+            <span id="mini-ram-pct" class="ram-pct">--٪</span>
+          </div>
+          <div class="ram-bar">
+            <div id="mini-ram-fill" class="ram-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="ram-widget-sub">
+            <span id="mini-ram-detail">CPU: --٪ • در حال بررسی...</span>
+            <span class="ram-boost-tag">⚡ بهینه سازی</span>
+          </div>
+        </button>
+
+        <button id="btn-switch-app" class="switch-app-btn hidden" title="جابه‌جایی سریع">
+          <span id="switch-app-icon">🧩</span>
+          <span id="switch-app-text">رفتن به MY SOFTWARE</span>
+        </button>
+
+        <div id="version-pill" style="text-align:center; font-size:11px; color:var(--text-muted); cursor:pointer; padding-top:2px;" title="بررسی آپدیت">نسخه نهایی ۱.۰.۰</div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <!-- Topbar -->
+      <header class="topbar glass">
+        <div class="search-box">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="جستجو در کتابخانه... (Ctrl+Space)" />
+          <button id="btn-clear-search" class="icon-btn-sm hidden" title="پاک کردن">✕</button>
+        </div>
+
+        <div class="topbar-actions">
+          <select id="sort-select" class="glass-select" title="مرتب‌سازی">
+            <option value="recent">آخرین اجرا</option>
+            <option value="title">حروف الفبا</option>
+            <option value="playtime">بیشترین زمان</option>
+            <option value="launches">پربازدیدترین</option>
+            <option value="rating">بالاترین امتیاز</option>
+            <option value="newest">جدیدترین</option>
+          </select>
+
+          <div class="view-switcher" role="group" aria-label="حالت نمایش">
+            <button class="view-btn" data-view="detail" title="نمای جزئیات (Playnite)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="6" height="16" rx="1.5"/><rect x="12" y="4" width="9" height="16" rx="1.5"/></svg>
+            </button>
+            <button class="view-btn" data-view="grid" title="نمای شبکه‌ای">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </button>
+            <button class="view-btn" data-view="list" title="نمای لیستی">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            </button>
+          </div>
+
+          <button id="btn-scan" class="btn btn-glass" title="اسکن خودکار">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span id="btn-scan-label">اسکن خودکار</span>
+          </button>
+
+          <button id="btn-cracked-scan" class="btn btn-glass" title="اسکن بازی‌های کرک‌شده و بدون استور (D:\Games)">
+            <span>💿</span>
+            <span>بازی‌های کرک‌شده</span>
+          </button>
+
+          <button id="btn-add" class="btn btn-primary" title="افزودن دستی .exe">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+            <span>افزودن</span>
+          </button>
+
+          <button id="btn-quick-boost" class="btn btn-boost" title="باز کردن صفحه بهینه سازی">
+            <span>⚡</span>
+            <span>بهینه سازی</span>
+          </button>
+
+          <button id="btn-stats" class="icon-btn" title="آمار و نمودار گیمینگ">📊</button>
+          <button id="btn-controller" class="icon-btn" title="تنظیمات دسته (PS4 / Xbox & DS4Windows)">🎮</button>
+          <button id="btn-overlay" class="icon-btn" title="نمایش/مخفی HUD و FPS Overlay (کلید میانبر: F9)">🖥</button>
+          <button id="btn-sfx" class="icon-btn" title="صداهای رابط کاربری">🔊</button>
+          <button id="btn-theme" class="icon-btn" title="تغییر تم (کریسمس / Midnight Purple / Cyberpunk / زمستون / سفارشی)">🎨</button>
+          <button id="btn-lang" class="icon-btn lang-btn" title="Switch Language to English">EN</button>
+
+          <button id="btn-fullscreen" class="icon-btn" title="حالت Big Picture (شبیه PS5)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+
+          <button id="btn-settings" class="icon-btn" title="تنظیمات">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main View Header Strip -->
+      <div class="subbar">
+        <div class="subbar-title">
+          <h1 id="section-heading">همه بازی‌ها</h1>
+          <span id="section-count" class="count-pill">۰</span>
+        </div>
+        <div class="subbar-right">
+          <div id="grid-size-wrap" class="size-slider-wrap hidden">
+            <span>اندازه کارت</span>
+            <input id="card-size-select" type="range" min="1" max="3" step="1" value="2" />
+          </div>
+          <span id="clock-countdown-pill" class="count-pill" title="تاریخ و شمارش معکوس">--</span>
+          <span id="ctrl-status-pill" class="count-pill" title="وضعیت اتصال و باتری دسته" style="display:none;">🎮 --</span>
+          <span id="auto-boost-badge" class="boost-pill">⚡ بهینه‌سازی خودکار رم فعال است</span>
+        </div>
+      </div>
+
+      <!-- Content Area -->
+      <main id="content-area" class="content-area"></main>
+    </div>
+  </div>
+
+  <!-- PS5-Style Big Picture Mode -->
+  <div id="fullscreen-overlay" class="fs-overlay ps5-mode hidden">
+    <div id="fs-bg" class="fs-bg ps5-bg"></div>
+    <div class="fs-shade ps5-shade"></div>
+    <div class="fs-topbar ps5-topbar">
+      <div id="fs-carousel" class="ps5-icon-rail"></div>
+      <div class="fs-top-right">
+        <span id="fs-ctrl-badge" class="fs-pill">PS4</span>
+        <span id="fs-ram-pill" class="fs-pill">رم: --٪</span>
+        <span id="fs-cpu-pill" class="fs-pill">CPU: --٪</span>
+        <span id="fs-clock" class="fs-clock"></span>
+        <button id="fs-exit" class="btn btn-glass">خروج</button>
+      </div>
+    </div>
+    <div class="fs-hero ps5-hero">
+      <img id="fs-logo" class="fs-logo hidden" alt="" />
+      <h1 id="fs-title" class="fs-title"></h1>
+      <div id="fs-meta" class="fs-meta"></div>
+      <div class="fs-actions">
+        <button id="fs-play" class="btn-play-giant">▶ شروع</button>
+        <button id="fs-boost" class="btn btn-boost">⚡ Boost رم</button>
+        <button id="fs-overlay-btn" class="btn btn-glass">🖥 HUD</button>
+      </div>
+      <div id="fs-prompts" class="ps5-prompts"></div>
+    </div>
+  </div>
+
+  <!-- Spotlight Quick Search (Ctrl+Space) -->
+  <div id="spotlight-backdrop" class="modal-backdrop hidden">
+    <div class="spotlight glass">
+      <div class="spotlight-input-wrap">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="spotlight-input" type="text" placeholder="اسم بازی، لانچر یا نرم‌افزار را تایپ کن..." autocomplete="off" />
+        <span class="kbd">ESC</span>
+      </div>
+      <div id="spotlight-results" class="spotlight-results"></div>
+    </div>
+  </div>
+
+  <!-- Generic Modal Container -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-box" class="modal glass"></div>
+  </div>
+
+  <!-- In-App File & Folder Picker Overlay (always opens right inside Midnight Launcher!) -->
+  <div id="picker-backdrop" class="modal-backdrop picker-backdrop hidden">
+    <div id="picker-box" class="modal glass picker-modal"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Creator Credit (Bottom-Left) -->
+  <div class="creator-credit">
+    <span class="creator-label">ساخت: <strong>Hamidrezatonm</strong></span>
+    <span class="creator-socials">
+      <a class="social-icon tg" href="https://t.me/Hamidrezatonm" target="_blank" rel="noopener noreferrer" title="Telegram: @Hamidrezatonm" aria-label="Telegram">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+      </a>
+      <a class="social-icon ig" href="https://instagram.com/Hamidrezatonm" target="_blank" rel="noopener noreferrer" title="Instagram: @Hamidrezatonm" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+      </a>
+    </span>
+  </div>
+
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
