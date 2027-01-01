@@ -1,0 +1,17 @@
+data/
+*.db
+*.db-shm
+*.db-wal
+dist/
+build/
+prereqs/
+*.spec
+*.exe
+*.old
+*.zip
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db

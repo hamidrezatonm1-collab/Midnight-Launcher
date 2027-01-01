@@ -1,0 +1,8 @@
+{
+  "version": "1.2.0",
+  "build": 3,
+  "changelog": "توضیح تغییرات نسخه جدید را اینجا بنویسید.",
+  "games_url": "https://example.com/MY_GAMES_Setup.exe",
+  "software_url": "https://example.com/MY_SOFTWARE_Setup.exe",
+  "download_url": "https://example.com/update.zip"
+}
