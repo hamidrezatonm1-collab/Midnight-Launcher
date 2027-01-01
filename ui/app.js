@@ -619,8 +619,19 @@
   }
 
   function renderDetailView(list, container) {
+    if (!state.scrollPositions) state.scrollPositions = {};
+    const detailKey = `detail:${state.primaryTab}`;
+    const existingList = container.querySelector(".detail-list");
+    const prevScroll = existingList ? existingList.scrollTop : (state.scrollPositions[detailKey] || 0);
+    const sameTabKeepPanel = !!(existingList && existingList.dataset.tab === state.primaryTab);
+    const existingPanel = container.querySelector(".detail-panel");
+    const prevActiveId = state.lastDetailActiveId;
+
     if (!list.some((x) => x.id === state.selectedId)) state.selectedId = list[0]?.id ?? null;
     const active = list.find((x) => x.id === state.selectedId) || list[0];
+    const prevPanelScroll = (sameTabKeepPanel && existingPanel && prevActiveId === active.id) ? existingPanel.scrollTop : 0;
+    state.lastDetailActiveId = active.id;
+
     updateBackgroundFor(active);
     const isGame = active.kind === "game", isSw = active.kind === "software";
     const heroBg = active.hero_url || active.cover_url || "";
@@ -630,14 +641,24 @@
     layout.className = "detail-layout";
     const listEl = document.createElement("div");
     listEl.className = "detail-list glass";
+    listEl.dataset.tab = state.primaryTab;
+    let activeBtn = null;
     list.forEach((it) => {
       const b = document.createElement("button");
-      b.className = `dl-item ${it.id === active.id ? "active" : ""}`;
+      const isAct = it.id === active.id;
+      b.className = `dl-item ${isAct ? "active" : ""}`;
+      if (isAct) activeBtn = b;
       b.innerHTML = `${renderIcon(it)}<div class="dl-text"><div class="dl-title">${esc(it.title)}</div><div class="dl-sub">${esc(PLATFORM_LABELS[it.platform] || it.category || "")} ${it.playtime_seconds ? "• " + fmtPlaytime(it.playtime_seconds) : ""}</div></div>`;
-      b.addEventListener("click", () => { playSfx("move"); state.selectedId = it.id; renderDetailView(list, container); });
+      b.addEventListener("click", () => {
+        playSfx("move");
+        state.scrollPositions[detailKey] = listEl.scrollTop;
+        state.selectedId = it.id;
+        renderDetailView(list, container);
+      });
       b.addEventListener("dblclick", () => launchItem(it.id));
       listEl.appendChild(b);
     });
+    listEl.addEventListener("scroll", () => { state.scrollPositions[detailKey] = listEl.scrollTop; }, { passive: true });
 
     const panel = document.createElement("div");
     panel.className = "detail-panel glass";
@@ -697,6 +718,18 @@
     layout.appendChild(listEl); layout.appendChild(panel);
     container.innerHTML = ""; container.appendChild(layout);
 
+    // Restore exact list scroll position so clicking item #15 never jumps back to top!
+    listEl.scrollTop = prevScroll;
+    if (activeBtn) {
+      const listRect = listEl.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      if (btnRect.top < listRect.top || btnRect.bottom > listRect.bottom) {
+        activeBtn.scrollIntoView({ block: "nearest" });
+      }
+    }
+    state.scrollPositions[detailKey] = listEl.scrollTop;
+    panel.scrollTop = prevPanelScroll;
+
     panel.querySelector("#dp-play").addEventListener("click", () => togglePlayOrStopItem(active.id));
     panel.querySelector("#dp-edit").addEventListener("click", () => openEditModal(active));
     panel.querySelector("#dp-art-pick")?.addEventListener("click", () => openArtPickerModal(active));
@@ -719,7 +752,12 @@
   }
 
   function renderGridView(list, container) {
+    if (!state.scrollPositions) state.scrollPositions = {};
+    const gridKey = `grid:${state.primaryTab}`;
+    const existingGrid = container.querySelector(".grid-scroll");
+    const prevGridScroll = existingGrid ? existingGrid.scrollTop : (state.scrollPositions[gridKey] || 0);
     const scroll = document.createElement("div"); scroll.className = "grid-scroll";
+    scroll.addEventListener("scroll", () => { state.scrollPositions[gridKey] = scroll.scrollTop; }, { passive: true });
     const grid = document.createElement("div"); grid.className = "cards-grid";
     list.forEach((it) => {
       const running = isItemRunning(it.id);
@@ -746,10 +784,16 @@
     });
     if (list[0]) updateBackgroundFor(list[0]);
     scroll.appendChild(grid); container.innerHTML = ""; container.appendChild(scroll);
+    scroll.scrollTop = prevGridScroll;
   }
 
   function renderListView(list, container) {
+    if (!state.scrollPositions) state.scrollPositions = {};
+    const listKey = `list:${state.primaryTab}`;
+    const existingWrap = container.querySelector(".list-wrap");
+    const prevListScroll = existingWrap ? existingWrap.scrollTop : (state.scrollPositions[listKey] || 0);
     const wrap = document.createElement("div"); wrap.className = "list-wrap glass";
+    wrap.addEventListener("scroll", () => { state.scrollPositions[listKey] = wrap.scrollTop; }, { passive: true });
     wrap.innerHTML = `<table class="data-table"><thead><tr><th>عنوان</th><th>منبع / دسته</th><th>زمان</th><th>اجرا</th><th>آخرین اجرا</th><th>امتیاز</th><th>عملیات</th></tr></thead><tbody></tbody></table>`;
     const tbody = wrap.querySelector("tbody");
     list.forEach((it) => {
@@ -767,6 +811,7 @@
       tbody.appendChild(tr);
     });
     container.innerHTML = ""; container.appendChild(wrap);
+    wrap.scrollTop = prevListScroll;
   }
 
   function renderEmpty(container) {

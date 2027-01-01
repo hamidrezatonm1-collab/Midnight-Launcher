@@ -700,6 +700,7 @@ button, input, select, textarea {
 .detail-list {
   border-radius: var(--radius);
   padding: 8px;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -708,6 +709,7 @@ button, input, select, textarea {
 
 .dl-item {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
@@ -2496,7 +2498,8 @@ body[data-theme="custom"] .orb-2 { background: var(--accent-2); }
 html[dir="ltr"] body {
   font-family: "Segoe UI", "Vazirmatn", Tahoma, sans-serif;
 }
-html[dir="ltr"] .picker-row {
+html[dir="ltr"] .picker-row,
+html[dir="ltr"] .dl-item {
   text-align: left;
 }
 html[dir="ltr"] .sidebar-nav .nav-item,
