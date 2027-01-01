@@ -480,20 +480,27 @@ def launch_item(
     exe = (item.get("exe_path") or "").strip()
     args = (item.get("launch_args") or "").strip()
     workdir = (item.get("working_dir") or "").strip()
-    run_admin = bool(item.get("run_as_admin"))
     kind = item.get("kind") or "game"
+    run_admin = bool(item.get("run_as_admin")) or (kind == "software")
     iid = item_id if item_id is not None else item.get("id")
 
     try:
         # Handle direct shortcut (.lnk)
         if exe and exe.lower().endswith(".lnk") and Path(exe).is_file():
-            os.startfile(exe)
+            if run_admin:
+                rc = ctypes.windll.shell32.ShellExecuteW(
+                    None, "runas", exe, args or None, str(Path(exe).parent), 1
+                )
+                if rc <= 32:
+                    return {"ok": False, "error": "اجرا با دسترسی ادمین لغو شد یا ناموفق بود."}
+            else:
+                os.startfile(exe)
             _register_running(iid, None, "", kind, grace_sec=8.0)
             if on_session_end:
                 threading.Thread(
                     target=_watch_process_and_track, args=(None, "", on_session_end, iid), daemon=True
                 ).start()
-            return {"ok": True, "method": "shortcut"}
+            return {"ok": True, "method": "admin_shortcut" if run_admin else "shortcut"}
 
         # If URI provided and not running as admin forced on exe
         if uri and not (run_admin and exe and Path(exe).is_file()):
